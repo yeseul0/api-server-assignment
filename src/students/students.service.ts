@@ -46,17 +46,17 @@ export class StudentsService {
 
     //신규학생 등록
     async registerStudent(dto: RegisterStudentDto): Promise<string> {
-        const existing = await this.studentRepository.findOne({ where: { email: dto.email } });
+        const existing = await this.studentRepository.findOne({ where: { email: dto.Email } });
 
         if (existing) {
             return 'Already registered';
         }
 
         const newStudent = this.studentRepository.create( {
-            name: dto.name,
-            email: dto.email,
-            graduation: dto.graduation,
-            degree: 'Undergraduate',
+            name: dto.Name,
+            email: dto.Email,
+            graduation: dto.Year,
+            degree: dto.Degree,
         });
         await this.studentRepository.save(newStudent);
         return 'Registration successful';

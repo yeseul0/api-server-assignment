@@ -1,4 +1,5 @@
-import axios from 'axios';
+import { readFile } from 'fs/promises';
+import { join } from 'path';
 import * as cheerio from 'cheerio';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,7 +8,7 @@ import { Student } from '../students/students.entity';
 
 @Injectable()
 export class ScraperService implements OnModuleInit {
-  private readonly url = 'https://apl.hongik.ac.kr/lecture/dbms';
+  private readonly htmlPath = join(__dirname, 'dbms.html');
 
   constructor(
     @InjectRepository(Student)
@@ -26,32 +27,32 @@ export class ScraperService implements OnModuleInit {
 
   async scrapeStudents() {
     try {
-      const { data } = await axios.get(this.url);
+      const data = await readFile(this.htmlPath, 'utf-8');
       const $ = cheerio.load(data);
 
       const students = [];
 
       // PhD Students
       const phdHeader = $('h2:contains("PhD Students")');
-      const phdList = phdHeader.next('ul');
-      phdList.find('li').each((_, element) => {
-        const student = this.parseStudentFromLi($, element, 'PhD');
+      const phdTable = phdHeader.next('table');
+      phdTable.find('tr').slice(1).each((_, element) => {
+        const student = this.parseStudentFromRow($, element, 'PhD');
         if (student) students.push(student);
       });
 
       // Master Students
       const masterHeader = $('h2:contains("Master Students")');
-      const masterList = masterHeader.next('ul');
-      masterList.find('li').each((_, element) => {
-        const student = this.parseStudentFromLi($, element, 'Master');
+      const masterTable = masterHeader.next('table');
+      masterTable.find('tr').slice(1).each((_, element) => {
+        const student = this.parseStudentFromRow($, element, 'Master');
         if (student) students.push(student);
       });
 
       // Undergraduate Students
       const undergradHeader = $('h2:contains("Undergraduate Students")');
-      const undergradList = undergradHeader.next('ul');
-      undergradList.find('li').each((_, element) => {
-        const student = this.parseStudentFromLi($, element, 'Undergraduate');
+      const undergradTable = undergradHeader.next('table');
+      undergradTable.find('tr').slice(1).each((_, element) => {
+        const student = this.parseStudentFromRow($, element, 'Undergraduate');
         if (student) students.push(student);
       });
 
@@ -65,20 +66,18 @@ export class ScraperService implements OnModuleInit {
     }
   }
 
-  private parseStudentFromLi($: any, element: any, degree: string) {
-    const p = $(element).find('p');
-    const spans = p.find('span');
-    const emailLink = p.find('a');
+  private parseStudentFromRow($: any, element: any, degree: string) {
+    const tds = $(element).find('td');
 
-    // 이름 (첫 번째 span에서 이름 추출)
-    const name = $(spans[0]).text().replace(',', '').trim();
+    // Name (첫 번째 td)
+    const name = $(tds[0]).text().trim();
 
-    // 이메일 (a 태그에서 추출)
-    const email = emailLink.text().trim();
+    // Email (두 번째 td)
+    const email = $(tds[1]).text().trim();
 
-    // 졸업연도 (두번째 span에서 졸업연도 추출)
-    const yearText = $(spans[spans.length - 1]).text().trim();
-    const year = parseInt(yearText.replace(',', '').trim());
+    // Year (세 번째 td)
+    const yearText = $(tds[2]).text().trim();
+    const year = parseInt(yearText);
 
     if (name && email && !isNaN(year)) {
       return {

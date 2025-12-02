@@ -44,7 +44,7 @@ export class StudentsController {
       console.log('dto type:', typeof dto);
       console.log('============');
 
-    if (!dto.name || !dto.email || !dto.graduation) {
+    if (!dto.Name || !dto.Email || !dto.Year) {
       throw new HttpException('Name, email, and graduation are required', HttpStatus.BAD_REQUEST);
     }
     return await this.studentsService.registerStudent(dto);

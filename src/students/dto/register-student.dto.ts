@@ -1,5 +1,6 @@
 export class RegisterStudentDto {
-    name: string;
-    email: string;
-    graduation: number;
+    Name: string;
+    Email: string;
+    Year: number;
+    Degree: string;
 }
